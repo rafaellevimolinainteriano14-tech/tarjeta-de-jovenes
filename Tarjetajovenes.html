@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tarjeta tipo libro</title>
+
+  <style>
+    /* ===== PÁGINA ===== */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: linear-gradient(135deg, #808080, #0000FF); /* como una mesa de madera */
+      overflow: hidden;
+    }
+
+    /* ===== EL LIBRO =====
+       Mide 2 páginas de ancho (600px).
+       Cerrado: se corre a la izquierda para que la tapa quede al centro.
+       Abierto: vuelve a su lugar y se ven las 2 páginas. */
+    .libro {
+      position: relative;
+      width: 600px;
+      height: 420px;
+      perspective: 1800px;                 /* profundidad 3D */
+      transform: translateX(-150px);
+      transition: transform 1.2s ease;
+    }
+
+    .libro.abierto {
+      transform: translateX(0);
+    }
+
+    /* ===== PÁGINA DE ABAJO (lado derecho) ===== */
+    .pagina-derecha {
+      position: absolute;
+      left: 300px;
+      width: 300px;
+      height: 100%;
+      background: #fdf6e3;
+      border-radius: 0 12px 12px 0;
+      /* el "grosor" de las hojas del libro */
+      box-shadow:
+        2px 2px 0 #e8dcc0,
+        4px 4px 0 #d8caa8,
+        6px 6px 0 #c9b98f,
+        10px 15px 30px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+
+    /* sombra que cae sobre la página de abajo mientras pasa la hoja */
+    .pagina-derecha::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to right, rgba(0, 0, 0, 0.55), transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .libro.abierto .pagina-derecha::after { animation: sombraIda 1.2s ease; }
+    .libro.cerrado .pagina-derecha::after { animation: sombraVuelta 1.2s ease; }
+
+    /* ===== LA HOJA QUE SE PASA =====
+       Gira desde su borde izquierdo (el lomo del libro). */
+    .hoja {
+      position: absolute;
+      left: 300px;
+      width: 300px;
+      height: 100%;
+      transform-origin: left center;       /* la bisagra está a la izquierda */
+      transform-style: preserve-3d;
+      z-index: 2;
+    }
+
+    .libro.abierto .hoja { animation: pasarPagina 1.2s cubic-bezier(0.45, 0.05, 0.35, 1) forwards; }
+    .libro.cerrado .hoja { animation: volverPagina 1.2s cubic-bezier(0.45, 0.05, 0.35, 1) forwards; }
+
+    /* ===== LAS 2 CARAS DE LA HOJA ===== */
+    .cara {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      background: #fdf6e3;
+    }
+
+    /* Cara de adelante (tapa) */
+    .frente {
+      border-radius: 0 12px 12px 0;
+      display: flex;
+      flex-direction: column;
+      text-align: center;
+      box-shadow: 10px 15px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Cara de atrás: queda a la izquierda cuando el libro se abre */
+    .reverso {
+      transform: rotateY(180deg);
+      border-radius: 12px 0 0 12px;
+    }
+
+    /* sombra del lomo (centro del libro) en ambas caras */
+    .frente::before,
+    .reverso::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 40px;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .frente::before  { left: 0;  background: linear-gradient(to right, rgba(0,0,0,0.25), transparent); }
+    .reverso::before { right: 0; background: linear-gradient(to left,  rgba(0,0,0,0.25), transparent); }
+
+    /* ===== CONTENIDO ===== */
+    .frente img {
+      width: 100%;
+      height: 60%;
+      object-fit: cover;
+    }
+
+    .reverso img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .texto {
+      flex: 1;
+      padding: 15px 25px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      color: #3b2a1a;
+      height: 100%;
+      box-sizing: border-box;
+    }
+
+    .texto h2 { margin: 0 0 10px; font-family: Georgia, serif; }
+    .texto p  { margin: 0; line-height: 1.5; }
+
+    /* ===== ANIMACIONES ===== */
+
+    /* La hoja gira hacia la izquierda y se "dobla" un poquito en el camino */
+    @keyframes pasarPagina {
+      0%   { transform: rotateY(0deg)    skewY(0deg); }
+      30%  { transform: rotateY(-45deg)  skewY(-4deg); }
+      70%  { transform: rotateY(-140deg) skewY(3deg); }
+      100% { transform: rotateY(-180deg) skewY(0deg); }
+    }
+
+    /* Lo mismo pero al revés (para cerrar) */
+    @keyframes volverPagina {
+      0%   { transform: rotateY(-180deg) skewY(0deg); }
+      30%  { transform: rotateY(-140deg) skewY(3deg); }
+      70%  { transform: rotateY(-45deg)  skewY(-4deg); }
+      100% { transform: rotateY(0deg)    skewY(0deg); }
+    }
+
+    /* La sombra aparece a mitad del giro y luego se va.
+       (Son 2 copias iguales para que la animación se repita al abrir y al cerrar) */
+    @keyframes sombraIda    { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes sombraVuelta { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* ===== BOTÓN ===== */
+    .boton {
+      padding: 12px 30px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #fff;
+      background: #c0392b;
+      border: none;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .boton:hover  { background: #e74c3c; transform: scale(1.08); }
+    .boton:active { transform: scale(0.95); }
+    /*cambio para celulares*/
+    @media (max-width: 650px) {
+  .libro {
+    transform: scale(0.56) translateX(-150px);
+    transform-origin: center center;
+  }
+
+  .libro.abierto {
+    transform: scale(0.56) translateX(0);
+  }
+}
+  </style>
+</head>
+<body>
+
+  <div class="libro" id="libro">
+
+    <!-- ===== LADO 2 (parte derecha): TEXTO ===== -->
+    <div class="pagina-derecha">
+      <div class="texto">
+        <h2>¡Sorpresa!</h2>
+            <h2>Convivio Juvenil</h2>
+        <p>FECHA: 18/12/2026 </p>
+        <p>HORA: 18:30</p>
+        <p>Lugar: Iglesia Jehova Shalom Chiquimulilla</p>
+        <p>"Ninguno tenga en poco tu juventud, si no se ejemplo de los creyentes en palabra, conducta, amor, espiritu, fe y pureza."</p>
+        <p>1 Timoteo 4:12</p>
+      </div>
+    </div>
+
+    <!-- ===== LA HOJA QUE SE PASA ===== -->
+    <div class="hoja">
+
+
+      <!-- LADO 1: IMAGEN + TEXTO (la tapa) -->
+      <div class="cara frente">
+        <!-- Cambia el link por tu imagen (ej: src="mi-foto.jpg") -->
+        <img src="LOGO SHALOM.jpeg" alt="Imagen del lado 1">
+        <div class="texto">
+          <h2>¡Tenemos una invitación para ti¡</h2>
+          <p>Abre la carta para una sorpresa</p>
+        </div>
+      </div>
+
+      <!-- LADO 2 (parte izquierda): IMAGEN -->
+      <div class="cara reverso">
+        <!-- Cambia el link por tu imagen (ej: src="otra-foto.png") -->
+        <img src="Fogata Jovenes.jpeg" alt="Imagen del lado 2">
+      </div>
+
+    </div>
+  </div>
+
+  <button class="boton" id="boton">Pasar página ➜</button>
+
+  <script>
+    const libro = document.getElementById("libro");
+    const boton = document.getElementById("boton");
+    let abierto = false;
+
+    // Sonido al pasar la página (el mp3 debe estar en la misma carpeta)
+    const audio = new Audio("Espiritu y la Novia.mp3");
+
+    boton.addEventListener("click", function () {
+      abierto = !abierto;
+
+      // "abierto" pasa la página, "cerrado" la regresa
+      libro.classList.toggle("abierto", abierto);
+      libro.classList.toggle("cerrado", !abierto);
+
+      // Suena solo al abrir el libro
+      if (abierto) {
+        audio.currentTime = 0;   // desde el inicio cada vez
+        audio.play();
+      }
+
+      boton.textContent = abierto ? "⬅ Volver" : "Pasar página ➜";
+    });
+  </script>
+
+</body>
+</html>
